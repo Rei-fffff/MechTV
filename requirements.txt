@@ -1,0 +1,20 @@
+# 上位机（host_min.py / wb_tool.py）的依赖
+#
+#   pip install -r requirements.txt
+#
+# 说明：
+#   · PyQt5         —— 界面
+#   · pyserial      —— 串口 / USB CDC
+#   · numpy         —— 位平面打包、预览
+#   · opencv-python —— 视频解码、缩放
+#   · Pillow        —— 文字渲染（含中文字体）、图片解码
+#   · imageio-ffmpeg—— 自带 ffmpeg.exe，视频音轨抽取（本机播放用）
+#   · just_playback —— 本机声卡播放（音频不再走串口）
+
+PyQt5>=5.15
+pyserial>=3.5
+numpy>=1.24
+opencv-python>=4.8
+Pillow>=10.0
+imageio-ffmpeg>=0.4.9
+just_playback>=0.1.7

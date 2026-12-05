@@ -1,0 +1,50 @@
+# ---- 构建产物 ----
+/build/
+/bin/
+/obj/
+/out/
+/cubemx_source/build/
+/Debug/
+/Release/
+*.o
+*.d
+*.elf
+*.hex
+*.bin
+*.map
+*.lst
+*.su
+!firmware/*.hex
+!firmware/*.bin
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+/env/
+
+# ---- 上位机运行时产物（自动生成，不要提交）----
+host_diag.log
+wb_last.json
+
+# ---- 单元测试编出来的可执行文件 ----
+/tools/pctest/*.exe
+
+# ---- EIDE / VSCode ----
+/.vscode/launch.json
+/.settings
+/.eide/log
+/.eide.usr.ctx.json
+*.ept
+*.eide-template
+
+# ---- 编辑器 / 系统 ----
+.vs/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
