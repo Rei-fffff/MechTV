@@ -7,6 +7,11 @@
 STM32F407VE 负责三件事：把上位机推来的帧写进缓存、在**红外索引脉冲**那一瞬整帧切换、
 用 PI 闭环把鼓的转速锁到目标帧率上。
 
+| ① 机架：电机 + 夹头 + 红外对管（鼓体已取下） | ② 装上鼓体 |
+|---|---|
+| ![](docs/images/device.jpg) | ![](docs/images/drum.jpg) |
+
+
 ```
 上位机 host/host_min.py ──USB CDC──▶ wire.c 分流 ──▶ proto.c 帧解析 ──▶ 三缓冲
                                                                     │
