@@ -4,7 +4,10 @@ type: ARM
 deviceName: null
 packDir: null
 srcDirs:
-  - cubemx_source
+  - Core
+  - Drivers
+  - Middlewares
+  - USB_DEVICE
 virtualFolder:
   name: <virtual_root>
   files: []
@@ -20,11 +23,11 @@ targets:
         - USE_HAL_DRIVER
         - STM32F407xx
       incList:
-        - cubemx_source/Core/Inc
-        - cubemx_source/Drivers/STM32F4xx_HAL_Driver/Inc/Legacy
-        - cubemx_source/Drivers/STM32F4xx_HAL_Driver/Inc
-        - cubemx_source/Drivers/CMSIS/Device/ST/STM32F4xx/Include
-        - cubemx_source/Drivers/CMSIS/Include
+        - Core/Inc
+        - Drivers/STM32F4xx_HAL_Driver/Inc/Legacy
+        - Drivers/STM32F4xx_HAL_Driver/Inc
+        - Drivers/CMSIS/Device/ST/STM32F4xx/Include
+        - Drivers/CMSIS/Include
       libList: []
     excludeList: []
     settings:
@@ -63,7 +66,7 @@ targets:
             LIB_FLAGS: -lm
             output-format: elf
             remove-unused-input-sections: true
-        scatterFilePath: cubemx_source/STM32F407xx_FLASH.ld
+        scatterFilePath: STM32F407xx_FLASH.ld
         storageLayout:
           RAM: []
           ROM: []

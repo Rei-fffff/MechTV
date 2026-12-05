@@ -8,7 +8,7 @@ STM32F407VE 负责三件事：把上位机推来的帧写进缓存、在**红外
 用 PI 闭环把鼓的转速锁到目标帧率上。
 
 ```
-上位机 host_min.py ──USB CDC──▶ wire.c 分流 ──▶ proto.c 帧解析 ──▶ 三缓冲
+上位机 host/host_min.py ──USB CDC──▶ wire.c 分流 ──▶ proto.c 帧解析 ──▶ 三缓冲
                                                                     │
    鼓转一圈 = 400 个像素槽 = 一帧                                      │ 索引脉冲时整帧提交
                                                                     ▼
@@ -43,32 +43,37 @@ STM32F407VE 负责三件事：把上位机推来的帧写进缓存、在**红外
 
 ## 仓库结构
 
+按"三条链路"分成三层，每一层都能单独看懂、单独构建：
+
 ```
 MechTV/
-├─ cubemx_source/          固件（EIDE 工程 + Makefile 两条构建路径）
-│  ├─ Core/Src/
-│  │  ├─ app.c             设备层：寄存器、中断、调度（唯一碰 HAL 的模块）
-│  │  ├─ core.c            纯逻辑：时序换算、索引判据、按键消抖、电机状态机
-│  │  ├─ proto.c           纯逻辑：图像帧协议 + 文本行
-│  │  ├─ scan.c            纯逻辑：测试图案、亮度表、电机闭环
-│  │  ├─ audio.c           纯逻辑：音频环形缓冲（板上已不出声，见下）
-│  │  ├─ wire.c            纯逻辑：一根线上的多路分流
-│  │  └─ main.c / tim.c / …  CubeMX 生成 + 手工补丁
-│  ├─ Drivers/             ST HAL + CMSIS（各自许可见 THIRD_PARTY.md）
-│  ├─ Middlewares/         USB Device Library
-│  └─ Makefile             arm-none-eabi-gcc 构建
-├─ host_min.py             上位机（单文件 PyQt5）
-├─ wb_tool.py              白平衡 / 亮度调节工具（独立）
-├─ firmware/               免编译直接烧的发布产物（.hex / .bin）
-├─ tools/pctest/           电脑端单元测试，不需要板子（326 条断言）
-├─ docs/                   01…09 深度文档 + 符号索引 + 历史归档
-└─ requirements.txt
+├─ hardware/                ① 硬件层：嘉立创 EDA 工程（原理图 + PCB）
+│  ├─ MechTV-hardware-2026-10-28.epro2
+│  └─ README.md             引脚表、三路 LED 驱动拓扑、危险项
+│
+├─ mcu/                     ② 单片机层：STM32F407 固件
+│  ├─ Core/Src/             app.c（设备层）+ core/proto/scan/audio/wire（纯逻辑）
+│  ├─ Core/Inc/             对应头文件
+│  ├─ Drivers/              ST HAL + CMSIS
+│  ├─ Middlewares/ USB_DEVICE/   USB CDC
+│  ├─ Makefile              arm-none-eabi-gcc 构建
+│  ├─ cubemx_source.ioc     CubeMX 工程
+│  ├─ F407.code-workspace   VS Code + EIDE 工程
+│  ├─ firmware/             免工具链直接烧的 hex/bin
+│  └─ tools/                flash.cmd 烧录、pctest 电脑端单测（326 条断言）
+│
+├─ host/                    ③ 上位机层：PyQt5 客户端
+│  ├─ host_min.py           主程序：视频/图片/文字 → 25×16 帧
+│  ├─ wb_tool.py            白平衡 / 亮度调节工具（独立）
+│  └─ requirements.txt
+│
+├─ docs/                    深度文档（跨三层）：01…09 + 符号索引 + 历史归档
+├─ README.md · LICENSE · THIRD_PARTY.md
+└─ .gitignore
 ```
 
-代码分层的硬规矩：**`core.c / proto.c / scan.c / audio.c / wire.c` 不许出现任何 HAL 头文件**，
-所以它们能在电脑上直接编译、直接跑单测（`tools/pctest`）。
-
----
+**分层的硬规矩**：`core.c / proto.c / scan.c / audio.c / wire.c` **不许 include 任何 HAL 头文件**。
+所以它们能在电脑上用 gcc 直接编译、直接跑单测——`mcu/tools/pctest` 就是这么来的。
 
 ## 快速开始
 
@@ -78,9 +83,9 @@ MechTV/
 
 ```bash
 # A. 命令行（确认"纯源码能编过"）
-cd cubemx_source
-make -j8 BUILD_DIR=../build/Debug TARGET=F407
-# 产物：build/Debug/F407.{elf,hex,bin,map}
+cd mcu
+make -j8 BUILD_DIR=build/Debug TARGET=F407
+# 产物：mcu/build/Debug/F407.{elf,hex,bin,map}
 ```
 
 ```
@@ -94,13 +99,13 @@ make -j8 BUILD_DIR=../build/Debug TARGET=F407
 
 ```bash
 # 板子 CDC 在不在线、探针能不能找到，脚本会先自检
-tools/flash.cmd
+mcu/tools/flash.cmd
 ```
 
 底层用的是 [probe-rs](https://probe.rs/)（ST-Link / J-Link / DAPLink 都支持）：
 
 ```bash
-probe-rs download --chip STM32F407VE --protocol swd --speed 100 build/Debug/F407.elf
+probe-rs download --chip STM32F407VE --protocol swd --speed 100 mcu/build/Debug/F407.elf
 probe-rs reset   --chip STM32F407VE --protocol swd --speed 100
 ```
 
@@ -111,9 +116,9 @@ probe-rs reset   --chip STM32F407VE --protocol swd --speed 100
 ### 3. 上位机
 
 ```bash
-pip install -r requirements.txt
-python host_min.py          # 主程序：推视频 / 图片 / 文字
-python wb_tool.py           # 可选：白平衡与亮度调节
+pip install -r host/requirements.txt
+python host/host_min.py     # 主程序：推视频 / 图片 / 文字
+python host/wb_tool.py      # 可选：白平衡与亮度调节
 ```
 
 连上板子后它会读状态行里的 `w=<列数>` 自动适配帧长，不用手动设分辨率。
@@ -132,7 +137,7 @@ python wb_tool.py           # 可选：白平衡与亮度调节
 | **状态看护** | 1 Hz 解析状态行；鼓没转、画面被 `p<n>` 按住时会明确提示（而不是让你盯着一屏数字猜） |
 | **诊断日志** | 落 `host_diag.log`，板子回落的每一秒都有增量可查 |
 
-`wb_tool.py` 是独立的白平衡工具：拖滑条即时生效，并显示白场三路的**实际占空比**
+`host/wb_tool.py` 是独立的白平衡工具：拖滑条即时生效，并显示白场三路的**实际占空比**
 （这样能一眼看出哪一路已经顶满、亮度天花板卡在哪）。
 
 ---
@@ -170,7 +175,7 @@ python wb_tool.py           # 可选：白平衡与亮度调节
 ```
 
 红已经顶到 100%，**再想更亮就要动红的限流电阻**（22–24 Ω 是甜点，理论推算见
-[docs/09](docs/09_边界与已知问题.md) A1c）。改完用 `wb_tool.py` 重标即可。
+[docs/09](docs/09_边界与已知问题.md) A1c）。改完用 `host/wb_tool.py` 重标即可。
 
 ---
 
@@ -178,6 +183,9 @@ python wb_tool.py           # 可选：白平衡与亮度调节
 
 | 文档 | 内容 |
 |---|---|
+| [hardware/](hardware/README.md) | 硬件层：嘉立创工程、引脚表、LED 驱动拓扑 |
+| [mcu/](mcu/README.md) | 单片机层：目录、构建、烧录、单测、关键常量 |
+| [host/](host/README.md) | 上位机层：安装、功能、白平衡工具用法 |
 | [01 系统架构](docs/01_系统架构.md) | 分层、数据流、三个时钟域 |
 | [02 索引同步与像素引擎](docs/02_索引同步与像素引擎.md) | 索引判据、相位重置、256 级亮度表 |
 | [03 电机闭环](docs/03_电机闭环.md) | ARM/SEEK/SLOPE/TRACK 状态机、PI 与限幅 |

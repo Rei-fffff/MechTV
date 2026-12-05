@@ -8,7 +8,7 @@ rem    wire.c  : one byte stream -> image / audio / text demux
 rem ---------------------------------------------------------------
 setlocal
 cd /d "%~dp0"
-set SRC=..\..\cubemx_source
+set SRC=..\..
 set INC=%SRC%\Core\Inc
 
 echo.
