@@ -34,7 +34,6 @@ wb_last.json
 **/tools/pctest/*.exe
 
 # ---- EIDE / VSCode ----
-/.vscode/launch.json
 /.settings
 /.eide/log
 /.eide.usr.ctx.json
